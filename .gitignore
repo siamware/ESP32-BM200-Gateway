@@ -33,3 +33,6 @@ Desktop.ini
 *.tmp
 *.bak
 *~
+
+# Codex remote attachment staging (the selected project asset is copied to docs/images)
+.codex-remote-attachments/
