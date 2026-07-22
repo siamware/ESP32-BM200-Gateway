@@ -15,6 +15,12 @@ ESP32_BM200_Gateway/
 ├── ble_handler.h             ← BLE Central task (Core 0, FreeRTOS)
 ├── telegram.h                ← Telegram Bot API over HTTPS
 └── web_portal.h              ← Built-in HTTP config portal (dark-mode UI)
+
+T-Display-S3/
+├── T-Display-S3.ino          ← Firmware for LilyGO T-Display-S3
+├── board_config.h            ← LCD, backlight and button pin mapping
+├── display_ui.h              ← Local 320×170 battery dashboard
+└── assets/                   ← Background PNG + RGB565 header in flash
 ```
 
 ---
@@ -25,6 +31,7 @@ ESP32_BM200_Gateway/
 |---------|--------|---------|
 | PubSubClient | Nick O'Leary | 2.8+ |
 | ArduinoJson | Benoit Blanchon | 7.x |
+| GFX Library for Arduino | Moon On Our Nation | 1.6.7+ (T-Display-S3 only) |
 
 ที่เหลือ **built-in** ใน ESP32 Arduino Core:
 - `BLEDevice`, `BLEScan`, `BLEClient` — BLE
@@ -81,6 +88,18 @@ python .\generate_secrets.py
 | Bluetooth Battery Monitor | **ANCEL BM200** | เชื่อมต่อ BLE, ถอดรหัสข้อมูล และอ่าน Voltage / Temperature / SOC / Charging status ได้ |
 
 ค่าที่อ่านได้จากการทดสอบจริงของ BM200: แรงดันประมาณ `13.06–13.07 V`, อุณหภูมิ `25–26 °C`, SOC `100%` และสถานะ `Discharging`
+
+## LilyGO T-Display-S3
+
+มีเฟิร์มแวร์สำหรับ **LilyGO T-Display-S3** แยกอยู่ใน [T-Display-S3](T-Display-S3/) ใช้แกน Gateway เดียวกัน แต่เพิ่ม Dashboard บนจอ ST7789 ขนาด 320×170 พร้อมภาพพื้นหลัง RGB565 จาก flash, ปุ่มดู IP ของ Web Portal และปุ่ม Restart
+
+### ภาพทดสอบจากบอร์ดจริง
+
+![LilyGO T-Display-S3 แสดงข้อมูล BM200 ผ่าน BLE](docs/images/t-display-s3-bm200-live-dashboard.jpg)
+
+ภาพนี้ยืนยันการทำงานจริงของ Dashboard: เชื่อม Wi-Fi และ BLE แล้วแสดงแรงดัน `13.04 V`, SOC `100%`, อุณหภูมิ `25°C` และสถานะ `LOAD` จาก BM200
+
+ให้ตั้งค่า `Flash Size: 16MB`, `Partition Scheme: 16M Flash (3MB APP/9.9MB FATFS)` และ `PSRAM: OPI PSRAM` ก่อน Upload รายละเอียดอยู่ใน [T-Display-S3/README.md](T-Display-S3/README.md)
 
 ---
 
