@@ -101,7 +101,7 @@ void setup() {
   }
 
   // ── Web config portal (STA mode) ────────────────────────────
-  setupWebHandlers(httpServer, cfg, prefs, gBatData, gDataMutex, gNewData);
+  setupWebHandlers(httpServer, cfg, prefs, gBatData, gDataMutex);
   httpServer.begin();
   Serial.printf("[Web] Config portal: http://%s\n",
                 WiFi.localIP().toString().c_str());
@@ -192,7 +192,7 @@ void startAPMode() {
   Serial.println(F("[AP] SSID: BM200-Setup  Pass: 12345678"));
   Serial.println(F("[AP] Config page: http://192.168.4.1"));
 
-  setupWebHandlers(httpServer, cfg, prefs, gBatData, gDataMutex, gNewData);
+  setupWebHandlers(httpServer, cfg, prefs, gBatData, gDataMutex);
   httpServer.begin();
 
   // Block here — only serve config portal in AP mode

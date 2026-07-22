@@ -65,6 +65,23 @@ python .\generate_secrets.py
 
 หากยังไม่มี Wi-Fi และ BLE MAC ระบบจะส่งผู้ใช้ไปหน้า `/settings` อัตโนมัติ
 
+### ภาพหน้า Dashboard จากอุปกรณ์จริง
+
+![ESP32-BM200 Dashboard แสดงข้อมูล BM200 ผ่าน BLE](docs/images/esp32-bm200-dashboard.png)
+
+---
+
+## ฮาร์ดแวร์ที่ทดสอบแล้ว
+
+เฟิร์มแวร์นี้ได้รับการ compile, upload และทดสอบกับอุปกรณ์จริงดังนี้:
+
+| อุปกรณ์ | รุ่น / รายละเอียด | ผลทดสอบ |
+|---|---|---|
+| บอร์ดหลัก | **ESP32-WROOM-32** (ESP32-D0WD-V3, Dual Core, Wi-Fi + Bluetooth) | Upload และทำงานผ่าน USB-to-Serial CH340 ได้ |
+| Bluetooth Battery Monitor | **ANCEL BM200** | เชื่อมต่อ BLE, ถอดรหัสข้อมูล และอ่าน Voltage / Temperature / SOC / Charging status ได้ |
+
+ค่าที่อ่านได้จากการทดสอบจริงของ BM200: แรงดันประมาณ `13.06–13.07 V`, อุณหภูมิ `25–26 °C`, SOC `100%` และสถานะ `Discharging`
+
 ---
 
 ## Board Settings (Arduino IDE)

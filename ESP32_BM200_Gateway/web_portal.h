@@ -131,26 +131,42 @@ if(isSettings){$('dashboardView').classList.add('hidden');$('settingsView').clas
 </script></body></html>
 )rawhtml";
 
+// Sending the complete portal in one write can fail after BLE has reserved
+// most of the ESP32 heap. Stream it in small HTTP chunks instead.
+inline void sendPortalPage(WebServer& srv) {
+  constexpr size_t CHUNK_SIZE = 1024;
+  const size_t pageLength = strlen_P(PORTAL_PAGE);
+
+  srv.setContentLength(CONTENT_LENGTH_UNKNOWN);
+  srv.send(200, "text/html", "");
+
+  for (size_t offset = 0; offset < pageLength; offset += CHUNK_SIZE) {
+    const size_t chunkLength = min(CHUNK_SIZE, pageLength - offset);
+    srv.sendContent_P(PORTAL_PAGE + offset, chunkLength);
+    delay(0);  // Let the Wi-Fi stack flush each chunk.
+  }
+  srv.sendContent("");  // Finish the chunked HTTP response.
+}
+
 inline void setupWebHandlers(
     WebServer& srv,
     AppConfig& cfg,
     Preferences& prefs,
     volatile BatteryData& batData,
-    SemaphoreHandle_t mutex,
-    volatile bool& newData) {
-  auto sendPortal = [&]() { srv.send_P(200, "text/html", PORTAL_PAGE); };
-
-  srv.on("/", HTTP_GET, [&]() {
+    SemaphoreHandle_t mutex) {
+  srv.on("/", HTTP_GET, [&srv, &cfg]() {
     if (!hasInitialConfig(cfg)) {
       srv.sendHeader("Location", "/settings", true);
       srv.send(302, "text/plain", "Open settings");
       return;
     }
-    sendPortal();
+    sendPortalPage(srv);
   });
-  srv.on("/settings", HTTP_GET, sendPortal);
+  srv.on("/settings", HTTP_GET, [&srv]() {
+    sendPortalPage(srv);
+  });
 
-  srv.on("/api/status", HTTP_GET, [&]() {
+  srv.on("/api/status", HTTP_GET, [&srv, &batData, mutex]() {
     BatteryData bd;
     if (xSemaphoreTake(mutex, pdMS_TO_TICKS(50)) == pdTRUE) {
       bd = BatteryData(batData);
@@ -171,7 +187,7 @@ inline void setupWebHandlers(
   });
 
   // Retained for integrations that used the older endpoint.
-  srv.on("/api/data", HTTP_GET, [&]() {
+  srv.on("/api/data", HTTP_GET, [&srv, &batData, mutex]() {
     BatteryData bd;
     if (xSemaphoreTake(mutex, pdMS_TO_TICKS(50)) == pdTRUE) {
       bd = BatteryData(batData);
@@ -188,7 +204,7 @@ inline void setupWebHandlers(
     srv.send(200, "application/json", out);
   });
 
-  srv.on("/api/config", HTTP_GET, [&]() {
+  srv.on("/api/config", HTTP_GET, [&srv, &cfg]() {
     JsonDocument doc;
     doc["wSSID"] = cfg.wifiSSID;
     doc["bMAC"] = cfg.bm6MAC;
@@ -207,7 +223,7 @@ inline void setupWebHandlers(
     srv.send(200, "application/json", out);
   });
 
-  srv.on("/save", HTTP_POST, [&]() {
+  srv.on("/save", HTTP_POST, [&srv, &cfg, &prefs]() {
     String ssid = webArg(srv, "wSSID");
     String mac = webArg(srv, "bMAC");
     mac.toUpperCase();
@@ -242,7 +258,7 @@ inline void setupWebHandlers(
     ESP.restart();
   });
 
-  srv.on("/test-tg", HTTP_POST, [&]() {
+  srv.on("/test-tg", HTTP_POST, [&srv, &cfg]() {
     String token = webArg(srv, "tgTok");
     String chatId = webArg(srv, "tgCid");
     if (!token.length()) token = cfg.tgBotToken;
@@ -251,13 +267,13 @@ inline void setupWebHandlers(
     srv.send(200, "application/json", ok ? "{\"ok\":true}" : "{\"ok\":false}");
   });
 
-  srv.on("/restart", HTTP_POST, [&]() {
+  srv.on("/restart", HTTP_POST, [&srv]() {
     srv.send(200, "application/json", "{\"ok\":true}");
     delay(500);
     ESP.restart();
   });
 
-  srv.on("/factory", HTTP_POST, [&]() {
+  srv.on("/factory", HTTP_POST, [&srv, &prefs]() {
     prefs.begin("bm200cfg", false);
     prefs.clear();
     prefs.end();
@@ -266,5 +282,5 @@ inline void setupWebHandlers(
     ESP.restart();
   });
 
-  srv.onNotFound([&]() { srv.send(404, "text/plain", "Not Found"); });
+  srv.onNotFound([&srv]() { srv.send(404, "text/plain", "Not Found"); });
 }
